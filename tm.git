@@ -1,0 +1,65 @@
+import discord
+from discord.ext import commands
+
+# ===== НАСТРОЙКИ =====
+TOKEN = "BOT_TOKEN"
+GUILD_ID = 747040828857516032   # ID сервера
+ROLE_ID = 1577252995735752754   # ID роли
+
+# ===== НАСТРОЙКА ИНТЕНТОВ =====
+intents = discord.Intents.default()
+intents.members = True          # ВАЖНО: включите в Developer Portal -> Bot -> Privileged Gateway Intents
+intents.guilds = True
+
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+
+@bot.event
+async def on_ready():
+    print(f"✅ Бот запущен как {bot.user}")
+    print(f"📡 Серверов: {len(bot.guilds)}")
+
+
+@bot.event
+async def on_member_join(member: discord.Member):
+    """Автовыдача роли при заходе на сервер"""
+    # Проверяем, что это нужный сервер
+    if member.guild.id != GUILD_ID:
+        return
+
+    role = member.guild.get_role(ROLE_ID)
+    if role is None:
+        print(f"⚠️ Роль {ROLE_ID} не найдена на сервере {member.guild.name}")
+        return
+
+    try:
+        await member.add_roles(role, reason="Автовыдача роли при входе")
+        print(f"✅ Роль '{role.name}' выдана пользователю {member} ({member.id})")
+    except discord.Forbidden:
+        print(f"❌ Нет прав выдать роль {member}. Проверьте иерархию ролей бота.")
+    except discord.HTTPException as e:
+        print(f"❌ Ошибка HTTP: {e}")
+
+
+@bot.event
+async def on_member_remove(member: discord.Member):
+    """Автовыдача роли при выходе с сервера"""
+    # Проверяем, что это нужный сервер
+    if member.guild.id != GUILD_ID:
+        return
+
+    role = member.guild.get_role(ROLE_ID)
+    if role is None:
+        return
+
+    # При выходе участник уже не в гильдии, поэтому меняем роль через API
+    try:
+        await member.add_roles(role, reason="Автовыдача роли при выходе")
+        print(f"✅ Роль '{role.name}' выдана (на выходе) пользователю {member} ({member.id})")
+    except discord.Forbidden:
+        print(f"❌ Нет прав выдать роль {member}.")
+    except discord.HTTPException as e:
+        print(f"❌ Ошибка HTTP: {e}")
+
+
+bot.run(TOKEN)
